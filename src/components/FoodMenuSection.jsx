@@ -28,10 +28,10 @@ export default function FoodMenuSection() {
         const data = await api.getMenus();
         const items = data.results || data;
         
-        // Add fake images/slugs to api foods so they look good in the UI
+        // Preserve backend slug and add fallback image if missing
         const enhancedItems = items.map((item, index) => ({
           ...item,
-          slug: item.name.toLowerCase().replace(/\s+/g, '-'),
+          slug: item.slug || item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
           image: item.image || DEMO_FOODS[index % 8].image
         }));
         
@@ -44,7 +44,9 @@ export default function FoodMenuSection() {
   }, []);
 
   const allFoods = useMemo(() => {
-    return [...apiFoods, ...DEMO_FOODS.slice(0, 8)];
+    const apiSlugs = new Set(apiFoods.map(item => item.slug));
+    const uniqueDemoFoods = DEMO_FOODS.slice(0, 8).filter(item => !apiSlugs.has(item.slug));
+    return [...apiFoods, ...uniqueDemoFoods];
   }, [apiFoods]);
 
   // Filter logic

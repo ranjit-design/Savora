@@ -5,28 +5,41 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import useScrollAnimation from '../hooks/useScrollAnimation';
 import { api } from '../api';
+import { DEMO_FOODS, LOCATION_DETAILS } from '../data/foodData';
 
 export default function DishDetailPage() {
   const { slug } = useParams();
   const { isAuthenticated } = useAuth();
-  const heroRef = useScrollAnimation();
-  const menuRef = useScrollAnimation();
-  const infoRef = useScrollAnimation();
-  const mapRef = useScrollAnimation();
 
   const [dish, setDish] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  const heroRef = useScrollAnimation(0.15, !loading);
+  const menuRef = useScrollAnimation(0.15, !loading);
+  const infoRef = useScrollAnimation(0.15, !loading);
+  const mapRef = useScrollAnimation(0.15, !loading);
+  const aboutRef = useScrollAnimation(0.15, !loading);
 
   useEffect(() => {
     const fetchDish = async () => {
       try {
         setLoading(true);
         const data = await api.getMenuItemBySlug(slug);
-        setDish(data);
+        const fallbackDish = DEMO_FOODS.find(d => d.slug === slug);
+        setDish({
+          ...data,
+          image: data.image || fallbackDish?.image || null,
+        });
       } catch (err) {
-        console.error(err);
-        setError("Dish not found.");
+        console.error("API failed, falling back to demo data:", err);
+        const fallbackDish = DEMO_FOODS.find(d => d.slug === slug);
+        if (fallbackDish) {
+          setDish(fallbackDish);
+          setError(null);
+        } else {
+          setError("Dish not found.");
+        }
       } finally {
         setLoading(false);
       }
@@ -51,8 +64,22 @@ export default function DishDetailPage() {
     );
   }
 
-  const restaurantInfo = dish.restaurant || {};
-  const ingredientsList = dish.ingredients ? dish.ingredients.split(',').map(i => i.trim()) : [];
+  const ingredientsList = Array.isArray(dish.ingredients) 
+    ? dish.ingredients 
+    : (dish.ingredients ? dish.ingredients.split(',').map(i => i.trim()) : []);
+
+  const locationKey = dish.location ? dish.location.toLowerCase().replace(/\s+/g, '-') : null;
+  const locationDetails = (locationKey && LOCATION_DETAILS[locationKey]) || {};
+
+  const restaurantInfo = dish.restaurant || {
+    name: locationDetails.name || dish.location || 'Restaurant',
+    tagline: locationDetails.tagline || 'Experience the best tastes',
+    description: locationDetails.description || 'Welcome to our restaurant. Enjoy our finest dishes prepared just for you.',
+    address: locationDetails.address || dish.location || 'N/A',
+    hours: locationDetails.hours || 'N/A',
+    phone: locationDetails.phone || 'N/A',
+    map_embed_url: locationDetails.mapEmbed || null
+  };
 
   return (
     <div className="page-wrapper" style={{ backgroundColor: 'var(--cream)', minHeight: '100vh', paddingTop: 'var(--nav-height)' }}>
@@ -63,23 +90,27 @@ export default function DishDetailPage() {
           <img src={dish.image} alt={restaurantInfo.name || 'Restaurant'} />
           <div className="loc-hero-overlay"></div>
         </div>
-        <div className="loc-hero-content fade-in-up">
-          <Link to="/" className="loc-back-link">
+        <div className="loc-hero-content" style={{ textAlign: 'center' }}>
+          <Link to="/" className="loc-back-link" style={{ justifyContent: 'center' }}>
             <ArrowLeft size={18} />
             <span>Back to Menu</span>
           </Link>
-          <div className="loc-hero-badge">
+          <div className="loc-hero-badge" style={{ margin: '0 auto var(--space-md) auto' }}>
             <MapPin size={16} />
             <span>{restaurantInfo.name || 'Restaurant'}</span>
           </div>
-          <h1 className="loc-hero-title">{restaurantInfo.name || 'Restaurant'}</h1>
-          <p className="loc-hero-tagline">{restaurantInfo.tagline || 'Experience the best tastes'}</p>
+          <h1 className="loc-hero-title" style={{ fontSize: '4.5rem', lineHeight: '1.1', textTransform: 'uppercase', marginBottom: 'var(--space-md)' }}>
+            {dish.name}
+          </h1>
+          <p className="loc-hero-tagline" style={{ fontSize: '1.75rem', fontWeight: '500', opacity: 0.9 }}>
+            {restaurantInfo.name} — {restaurantInfo.tagline || 'Experience the best tastes'}
+          </p>
         </div>
       </section>
 
       {/* Location Info Bar */}
       <section className="loc-info-bar" ref={infoRef}>
-        <div className="loc-info-bar-inner fade-in-up">
+        <div className="loc-info-bar-inner stagger-children fade-in-up">
           <div className="loc-info-item">
             <MapPin size={18} />
             <div>
@@ -105,9 +136,9 @@ export default function DishDetailPage() {
       </section>
 
       {/* About Section */}
-      <section className="loc-about">
+      <section className="loc-about" ref={aboutRef}>
         <div className="loc-container">
-          <div className="loc-about-grid">
+          <div className="loc-about-grid stagger-children">
             <div className="loc-about-text">
               <div className="loc-section-label">About This Location</div>
               <h2 className="loc-section-title">
@@ -124,13 +155,13 @@ export default function DishDetailPage() {
 
       {/* Featured Dish */}
       <section className="loc-featured" ref={menuRef}>
-        <div className="loc-container">
+        <div className="loc-container stagger-children">
           <div className="loc-section-label" style={{ textAlign: 'center' }}>Signature Dish</div>
           <h2 className="loc-section-title" style={{ textAlign: 'center', marginBottom: 'var(--space-3xl)' }}>
             Our <span className="text-accent">Star</span> at {restaurantInfo.name || 'Restaurant'}
           </h2>
 
-          <div className="loc-featured-card fade-in-up">
+          <div className="loc-featured-card">
             <div className="loc-featured-image">
               <img src={dish.image} alt={dish.name} />
             </div>
@@ -141,8 +172,7 @@ export default function DishDetailPage() {
                 <span className="loc-rating-count">({dish.reviews || '0'} reviews)</span>
               </div>
               <h3 className="loc-featured-name">{dish.name}</h3>
-              <p className="loc-featured-desc">{dish.full_description || dish.description || 'A delicious dish prepared with fresh ingredients.'}</p>
-
+              <p className="loc-featured-desc">{dish.full_description || dish.fullDescription || dish.description || 'A delicious dish prepared with fresh ingredients.'}</p>
               <div className="loc-featured-meta">
                 <div className="loc-meta-item">
                   <ChefHat size={16} />
@@ -184,17 +214,17 @@ export default function DishDetailPage() {
       {/* Map Section */}
       {restaurantInfo.map_embed_url && (
         <section className="loc-map" ref={mapRef}>
-          <div className="loc-container">
+          <div className="loc-container stagger-children">
             <div className="loc-section-label" style={{ textAlign: 'center' }}>Visit Us</div>
             <h2 className="loc-section-title" style={{ textAlign: 'center', marginBottom: 'var(--space-3xl)' }}>
               Find Us in <span className="text-accent">{restaurantInfo.name}</span>
             </h2>
-            <div className="loc-map-container fade-in-up">
+            <div className="loc-map-container" style={{ width: '100%', borderRadius: 'var(--radius-xl)', overflow: 'hidden', boxShadow: 'var(--shadow-xl)' }}>
               <iframe 
                 src={restaurantInfo.map_embed_url}
                 width="100%" 
                 height="450" 
-                style={{ border: 0 }}
+                style={{ border: 0, display: 'block' }}
                 allowFullScreen="" 
                 loading="lazy" 
                 referrerPolicy="no-referrer-when-downgrade"

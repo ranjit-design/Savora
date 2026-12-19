@@ -50,6 +50,7 @@ function App() {
                 </Route>
 
                 <Route element={<ProtectedRoute allowedRoles={['CUSTOMER']} />}>
+                  <Route path="/customer" element={<CustomerDashboard />} />
                   <Route path="/customer/dashboard" element={<CustomerDashboard />} />
                 </Route>
               </Routes>

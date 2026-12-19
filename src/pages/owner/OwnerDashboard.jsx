@@ -8,7 +8,8 @@ import {
   CalendarDays, 
   Settings,
   TrendingUp,
-  Plus
+  Plus,
+  Check, X, Eye, ChevronDown, ChevronUp, Clock, MapPin, Phone, Mail
 } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import '../Dashboard.css';
@@ -23,6 +24,9 @@ export default function OwnerDashboard() {
   
   const [menus, setMenus] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [orderFilter, setOrderFilter] = useState('ALL');
+  const [expandedOrder, setExpandedOrder] = useState(null);
+  const [updatingOrder, setUpdatingOrder] = useState(null);
   const [reservations, setReservations] = useState([]);
   
   const [restaurantSettings, setRestaurantSettings] = useState({
@@ -37,6 +41,19 @@ export default function OwnerDashboard() {
     name: '', description: '', price: '', location: '', image: null,
     full_description: '', chef: '', prep_time: '', serving_size: '', ingredients: ''
   });
+
+  const handleStatusUpdate = async (orderId, newStatus) => {
+    setUpdatingOrder(orderId);
+    try {
+      await api.updateOrderStatus(orderId, newStatus, token);
+      setOrders(orders.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
+    } catch (err) {
+      console.error('Failed to update order status', err);
+      alert('Failed to update order status.');
+    } finally {
+      setUpdatingOrder(null);
+    }
+  };
 
   const handleAddMenu = async (e) => {
     e.preventDefault();
@@ -373,24 +390,118 @@ export default function OwnerDashboard() {
               </div>
             ) : activeTab === 'orders' ? (
               <div className="dashboard-section">
-                <div className="section-header">
+                <div className="section-header" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '15px' }}>
                   <h2>All Orders</h2>
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    {['ALL', 'PENDING', 'PREPARING', 'READY', 'COMPLETED', 'CANCELLED'].map(status => (
+                      <button
+                        key={status}
+                        onClick={() => setOrderFilter(status)}
+                        style={{
+                          padding: '6px 16px',
+                          borderRadius: '20px',
+                          border: `1px solid ${orderFilter === status ? 'var(--terracotta)' : 'var(--gray-300)'}`,
+                          backgroundColor: orderFilter === status ? 'var(--terracotta)' : 'transparent',
+                          color: orderFilter === status ? 'white' : 'var(--gray-700)',
+                          cursor: 'pointer',
+                          fontSize: '14px'
+                        }}
+                      >
+                        {status.charAt(0) + status.slice(1).toLowerCase()}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="activity-list">
-                  {orders.length === 0 && <p style={{ color: 'var(--gray-500)' }}>No orders found.</p>}
-                  {orders.map((order) => (
-                    <div className="activity-item" key={order.id}>
-                      <div className="activity-avatar">{order.customer_name?.charAt(0) || 'C'}</div>
-                      <div className="activity-details">
-                        <h4>{order.customer_name || 'Guest'}</h4>
-                        <p>{order.items?.length || 0} items • {new Date(order.created_at).toLocaleDateString()}</p>
+                <div className="activity-list" style={{ marginTop: '20px' }}>
+                  {orders.filter(o => orderFilter === 'ALL' || o.status === orderFilter).length === 0 && (
+                    <p style={{ color: 'var(--gray-500)' }}>No orders found for this status.</p>
+                  )}
+                  {orders.filter(o => orderFilter === 'ALL' || o.status === orderFilter).map((order) => (
+                    <div className="activity-item" key={order.id} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                      <div className="order-header" onClick={() => setExpandedOrder(expandedOrder === order.id ? null : order.id)}>
+                        <div className="activity-avatar">{order.customer_name?.charAt(0) || 'C'}</div>
+                        <div className="activity-details">
+                          <h4>{order.customer_name || 'Guest'}</h4>
+                          <p>{order.items?.length || 0} items • {new Date(order.created_at).toLocaleString()}</p>
+                        </div>
+                        <div className="activity-amount">
+                          Rs.{parseFloat(order.total_amount).toFixed(2)}
+                        </div>
+                        <div 
+                          className="badge" 
+                          style={{
+                            padding: '6px 12px', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold',
+                            ...(order.status === 'PENDING' ? { backgroundColor: '#FFF3CD', color: '#856404' } :
+                                order.status === 'PREPARING' ? { backgroundColor: '#CCE5FF', color: '#004085' } :
+                                order.status === 'READY' ? { backgroundColor: '#D4EDDA', color: '#155724' } :
+                                order.status === 'COMPLETED' ? { backgroundColor: '#D1ECF1', color: '#0C5460' } :
+                                order.status === 'CANCELLED' ? { backgroundColor: '#F8D7DA', color: '#721C24' } : {})
+                          }}
+                        >
+                          {order.status}
+                        </div>
+                        <div className="chevron-wrapper">
+                          {expandedOrder === order.id ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                        </div>
                       </div>
-                      <div className="activity-amount">
-                        ${order.total_amount}
-                      </div>
-                      <div className={`badge badge-${order.status.toLowerCase()}`}>
-                        {order.status}
-                      </div>
+                      
+                      {expandedOrder === order.id && (
+                        <div style={{ marginTop: '15px', paddingTop: '15px', borderTop: '1px solid var(--gray-200)', display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                          <div className="order-details-grid">
+                            <div>
+                              <h5 style={{ marginBottom: '10px', color: 'var(--gray-700)', display: 'flex', alignItems: 'center', gap: '6px' }}><ShoppingBag size={16}/> Order Items</h5>
+                              <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                                {order.items?.map((item, idx) => (
+                                  <li key={idx} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '14px' }}>
+                                    <span>{item.quantity}x {item.item_name}</span>
+                                    <span>Rs.{(item.quantity * parseFloat(item.item_price)).toFixed(2)}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                              <h5 style={{ color: 'var(--gray-700)', display: 'flex', alignItems: 'center', gap: '6px' }}><MapPin size={16}/> Delivery Info</h5>
+                              <div style={{ fontSize: '14px', color: 'var(--gray-600)' }}>
+                                {order.delivery_location || 'No location specified'}
+                              </div>
+                              <h5 style={{ color: 'var(--gray-700)', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '5px' }}><Phone size={16}/> Contact</h5>
+                              <div style={{ fontSize: '14px', color: 'var(--gray-600)' }}>
+                                {order.customer_phone || 'No phone'} <br/> {order.customer_email || 'No email'}
+                              </div>
+                            </div>
+                          </div>
+                          
+                          {order.special_instructions && (
+                            <div>
+                              <h5 style={{ color: 'var(--gray-700)', marginBottom: '5px' }}>Special Instructions:</h5>
+                              <p style={{ fontSize: '14px', color: 'var(--gray-600)', backgroundColor: '#f9f9f9', padding: '10px', borderRadius: '4px' }}>{order.special_instructions}</p>
+                            </div>
+                          )}
+
+                          <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '10px' }}>
+                            {order.status === 'PENDING' && (
+                              <>
+                                <button disabled={updatingOrder === order.id} onClick={(e) => { e.stopPropagation(); handleStatusUpdate(order.id, 'PREPARING'); }} className="btn" style={{ backgroundColor: '#28a745', color: 'white', padding: '8px 16px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  <Check size={16} /> {updatingOrder === order.id ? 'Updating...' : 'Approve'}
+                                </button>
+                                <button disabled={updatingOrder === order.id} onClick={(e) => { e.stopPropagation(); handleStatusUpdate(order.id, 'CANCELLED'); }} className="btn" style={{ backgroundColor: '#dc3545', color: 'white', padding: '8px 16px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  <X size={16} /> {updatingOrder === order.id ? 'Updating...' : 'Reject'}
+                                </button>
+                              </>
+                            )}
+                            {order.status === 'PREPARING' && (
+                              <button disabled={updatingOrder === order.id} onClick={(e) => { e.stopPropagation(); handleStatusUpdate(order.id, 'READY'); }} className="btn" style={{ backgroundColor: '#007bff', color: 'white', padding: '8px 16px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <Clock size={16} /> {updatingOrder === order.id ? 'Updating...' : 'Mark Ready'}
+                              </button>
+                            )}
+                            {order.status === 'READY' && (
+                              <button disabled={updatingOrder === order.id} onClick={(e) => { e.stopPropagation(); handleStatusUpdate(order.id, 'COMPLETED'); }} className="btn" style={{ backgroundColor: '#28a745', color: 'white', padding: '8px 16px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <Check size={16} /> {updatingOrder === order.id ? 'Updating...' : 'Mark Completed'}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

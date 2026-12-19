@@ -241,12 +241,13 @@ const generateExtraFoods = () => {
       const noun = FOOD_NOUNS[(i + baseFood.id) % FOOD_NOUNS.length];
       const img = EXTRA_IMAGES[(i + baseFood.id) % EXTRA_IMAGES.length];
       
+      const name = `${adj} ${noun} (${baseFood.location})`;
       generated.push({
         id: idCounter++,
-        name: `${adj} ${noun} (${baseFood.location})`,
+        name: name,
         price: 500 + (Math.floor(Math.random() * 100) * 10),
         location: baseFood.location,
-        slug: baseFood.slug,
+        slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
         description: `A delightful ${adj.toLowerCase()} variation of our famous ${noun.toLowerCase()}, prepared locally in ${baseFood.location}.`,
         image: img,
         fullDescription: `Locally prepared in ${baseFood.location}, this ${adj.toLowerCase()} ${noun.toLowerCase()} brings out the vibrant culinary identity of the region. Served hot and fresh with artisanal accompaniments.`,

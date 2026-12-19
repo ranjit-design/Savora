@@ -548,6 +548,7 @@ h1, h2, h3, h4, h5, h6 {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  animation: slowZoom 20s ease-out forwards;
 }
 
 .hero-dish-overlay {
@@ -1838,6 +1839,11 @@ h1, h2, h3, h4, h5, h6 {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.8s var(--ease-out);
+}
+
+.art-dish-card:hover .art-dish-image-wrapper img {
+  transform: scale(1.05);
 }
 
 /* Custom organic pill shapes */
@@ -2851,6 +2857,12 @@ h1, h2, h3, h4, h5, h6 {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  animation: slowZoom 20s ease-out forwards;
+}
+
+@keyframes slowZoom {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.1); }
 }
 
 .loc-hero-overlay {
@@ -2973,40 +2985,54 @@ h1, h2, h3, h4, h5, h6 {
 
 .loc-section-label {
   font-family: var(--font-sans);
-  font-size: var(--fs-small);
+  font-size: 1.25rem;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.15em;
   color: var(--terracotta);
+  font-weight: 600;
   margin-bottom: var(--space-sm);
 }
 
 .loc-section-title {
   font-family: var(--font-serif);
-  font-size: var(--fs-h2);
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  line-height: 1.1;
   color: var(--deep-brown);
   font-weight: var(--fw-medium);
+  margin-bottom: var(--space-xl);
 }
 
 .loc-about-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-3xl);
+  gap: var(--space-4xl);
   align-items: center;
 }
 
 .loc-about-desc {
-  font-size: var(--fs-large);
+  font-size: clamp(1.1rem, 2vw, 1.5rem);
   line-height: 1.8;
   color: var(--gray-600);
-  margin-top: var(--space-xl);
+  margin-top: var(--space-lg);
+}
+
+.loc-about-image {
+  background-color: var(--terracotta);
+  padding: 15px;
+  border-radius: 120px 40px 120px 40px;
+  box-shadow: var(--shadow-xl);
 }
 
 .loc-about-image img {
   width: 100%;
   aspect-ratio: 4/3;
   object-fit: cover;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xl);
+  border-radius: 110px 30px 110px 30px;
+  transition: transform 0.8s var(--ease-out);
+}
+
+.loc-about-image:hover img {
+  transform: scale(1.05);
 }
 
 .loc-featured {
@@ -3024,16 +3050,24 @@ h1, h2, h3, h4, h5, h6 {
 
 .loc-featured-image {
   position: relative;
-  height: 100%;
   min-height: 400px;
+  background-color: var(--olive-green);
+  padding: 15px;
+  border-radius: 40px 120px 40px 120px;
+  margin: var(--space-xl);
+  display: flex;
 }
 
 .loc-featured-image img {
-  position: absolute;
-  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  border-radius: 30px 110px 30px 110px;
+  transition: transform 0.8s var(--ease-out);
+}
+
+.loc-featured-card:hover .loc-featured-image img {
+  transform: scale(1.05);
 }
 
 .loc-featured-info {
@@ -3062,13 +3096,13 @@ h1, h2, h3, h4, h5, h6 {
 
 .loc-featured-name {
   font-family: var(--font-serif);
-  font-size: var(--fs-h3);
+  font-size: clamp(2rem, 3.5vw, 3rem);
   color: var(--deep-brown);
   margin-bottom: var(--space-md);
 }
 
 .loc-featured-desc {
-  font-size: var(--fs-base);
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
   line-height: 1.7;
   color: var(--gray-600);
   margin-bottom: var(--space-xl);
@@ -3231,12 +3265,18 @@ h1, h2, h3, h4, h5, h6 {
 .loc-other-image {
   position: relative;
   aspect-ratio: 4/3;
+  overflow: hidden;
 }
 
 .loc-other-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.8s var(--ease-out);
+}
+
+.loc-other-card:hover .loc-other-image img {
+  transform: scale(1.05);
 }
 
 .loc-other-price-badge {

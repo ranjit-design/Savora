@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
  * Children with animation classes (fade-in-up, fade-in, slide-in-left, slide-in-right, stagger-children)
  * will get 'visible' class added when they enter the viewport.
  */
-export default function useScrollAnimation(threshold = 0.15) {
+export default function useScrollAnimation(threshold = 0.15, trigger = null) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -31,7 +31,7 @@ export default function useScrollAnimation(threshold = 0.15) {
     }
 
     return () => observer.disconnect();
-  }, [threshold]);
+  }, [threshold, trigger]);
 
   return ref;
 }

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { User, Lock, EyeOff, Eye, Mail, Briefcase } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useSignIn, useSignUp } from '@clerk/clerk-react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api';
 import './LoginPage.css';
@@ -9,6 +10,14 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   
+  // Clerk hooks
+  const { isLoaded: isSignInLoaded, signIn, setActive: setSignInActive } = useSignIn();
+  const { isLoaded: isSignUpLoaded, signUp, setActive: setSignUpActive } = useSignUp();
+  
+  // OTP state
+  const [pendingVerification, setPendingVerification] = useState(false);
+  const [code, setCode] = useState('');
+
   // Login state
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
@@ -22,46 +31,47 @@ export default function LoginPage() {
 
   const [errorMsg, setErrorMsg] = useState('');
   
-  const { login, redirectAfterLogin, setRedirectAfterLogin } = useAuth();
+  const { isAuthenticated, redirectAfterLogin, setRedirectAfterLogin } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate(redirectAfterLogin || '/');
+    }
+  }, [isAuthenticated, navigate, redirectAfterLogin]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setErrorMsg('');
-    if (!loginEmail || !loginPassword) return;
+    if (!isSignInLoaded) return;
     
     try {
-      const user = await login(loginEmail, loginPassword);
+      const result = await signIn.create({
+        identifier: loginEmail,
+        password: loginPassword,
+      });
       
-      let defaultRedirect = '/';
-      if (user.role === 'ADMIN') defaultRedirect = '/admin/dashboard';
-      else if (user.role === 'RESTAURANT_OWNER') defaultRedirect = '/owner/dashboard';
-      else if (user.role === 'CUSTOMER') defaultRedirect = '/customer/dashboard';
-
-      if (user.role === 'CUSTOMER') {
-        const pendingEnquiryStr = localStorage.getItem('pending_enquiry');
-        if (pendingEnquiryStr) {
-          try {
-            const pendingEnquiry = JSON.parse(pendingEnquiryStr);
-            await api.submitInquiry(pendingEnquiry, user.accessToken);
-            localStorage.removeItem('pending_enquiry');
-            navigate('/customer/dashboard');
-            return;
-          } catch (err) {
-            console.error("Failed to submit pending enquiry:", err);
-          }
-        }
-      }
-
-      if (redirectAfterLogin) {
-        navigate(redirectAfterLogin);
+      if (result.status === 'complete') {
+        await setSignInActive({ session: result.createdSessionId });
+        navigate(redirectAfterLogin || '/');
         setRedirectAfterLogin(null);
       } else {
-        navigate(defaultRedirect);
+        console.log(result);
       }
     } catch (err) {
-      setErrorMsg('Invalid credentials. Please try again.');
+      console.error(err);
+      setErrorMsg(err.errors ? err.errors[0].message : err.message);
     }
+  };
+
+  const handleGoogleLogin = (e) => {
+    e.preventDefault();
+    if (!isSignInLoaded) return;
+    signIn.authenticateWithRedirect({
+      strategy: 'oauth_google',
+      redirectUrl: '/sso-callback',
+      redirectUrlFallback: '/'
+    });
   };
 
   const handleSignUp = async (e) => {
@@ -71,61 +81,62 @@ export default function LoginPage() {
       setErrorMsg('Passwords do not match');
       return;
     }
+    if (!isSignUpLoaded) return;
 
     try {
-      // Split name into first and last for django
       const nameParts = signupName.split(' ');
-      const firstName = nameParts[0] || '';
-      const lastName = nameParts.slice(1).join(' ') || '';
       
-      await api.register({
-        email: signupEmail,
-        username: signupEmail.split('@')[0],
+      await signUp.create({
+        emailAddress: signupEmail,
         password: signupPassword,
-        first_name: firstName,
-        last_name: lastName,
-        role: signupRole
+        firstName: nameParts[0] || '',
+        lastName: nameParts.slice(1).join(' ') || '',
+        unsafeMetadata: { role: signupRole }
       });
       
-      // Auto-login after signup
-      const user = await login(signupEmail, signupPassword);
-      
-      let defaultRedirect = '/';
-      if (user.role === 'ADMIN') defaultRedirect = '/admin/dashboard';
-      else if (user.role === 'RESTAURANT_OWNER') defaultRedirect = '/owner/dashboard';
-      else if (user.role === 'CUSTOMER') defaultRedirect = '/customer/dashboard';
-
-      if (user.role === 'CUSTOMER') {
-        const pendingEnquiryStr = localStorage.getItem('pending_enquiry');
-        if (pendingEnquiryStr) {
-          try {
-            const pendingEnquiry = JSON.parse(pendingEnquiryStr);
-            await api.submitInquiry(pendingEnquiry, user.accessToken);
-            localStorage.removeItem('pending_enquiry');
-            navigate('/customer/dashboard');
-            return;
-          } catch (err) {
-            console.error("Failed to submit pending enquiry:", err);
-          }
-        }
-      }
-
-      navigate(defaultRedirect);
+      await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
+      setPendingVerification(true);
     } catch (err) {
-      setErrorMsg(err.message || 'Signup failed');
+      console.error(err);
+      setErrorMsg(err.errors ? err.errors[0].message : err.message);
+    }
+  };
+
+  const onPressVerify = async (e) => {
+    e.preventDefault();
+    if (!isSignUpLoaded) return;
+    try {
+      const completeSignUp = await signUp.attemptEmailAddressVerification({ code });
+      if (completeSignUp.status !== 'complete') {
+        console.log(JSON.stringify(completeSignUp, null, 2));
+      }
+      if (completeSignUp.status === 'complete') {
+        await setSignUpActive({ session: completeSignUp.createdSessionId });
+        navigate(redirectAfterLogin || '/');
+        setRedirectAfterLogin(null);
+      }
+    } catch (err) {
+      console.error(err);
+      setErrorMsg(err.errors ? err.errors[0].message : err.message);
     }
   };
 
   return (
     <div className="login-page-wrapper">
-      <div className="login-container">
+      {/* Full Container with 3D Flip (Image + Form flip simultaneously) */}
+      <div className="login-card-container">
+        <div className={`flip-card-inner ${isSignUp ? 'flipped' : ''}`}>
 
-        {/* Form Card with 3D Flip */}
-        <div className="login-card-container">
-          <div className={`flip-card-inner ${isSignUp ? 'flipped' : ''}`}>
-            
-            {/* Front: Login Form */}
-            <div className="flip-card-front login-card">
+          {/* Front: Login Image + Login Form */}
+          <div className="flip-card-front login-container">
+            <div className="login-illustration-side">
+              <img
+                src="/images/saffron-burreta.webp"
+                alt="Saffron Burrata"
+              />
+            </div>
+
+            <div className="login-card">
               <div className="login-header">
                 <h2>Welcome Back!</h2>
                 <p>Login to continue</p>
@@ -179,7 +190,7 @@ export default function LoginPage() {
               </div>
 
               <div className="social-login">
-                <button className="social-btn google-btn">
+                <button className="social-btn google-btn" type="button" onClick={handleGoogleLogin}>
                   <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg">
                     <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
                     <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
@@ -193,15 +204,25 @@ export default function LoginPage() {
                 Don't have an account? <span className="link-text" onClick={() => setIsSignUp(true)}>Sign Up</span>
               </div>
             </div>
+          </div>
 
-            {/* Back: Sign Up Form */}
-            <div className="flip-card-back login-card">
+          {/* Back: Sign Up Image + Sign Up Form */}
+          <div className="flip-card-back login-container">
+            <div className="login-illustration-side">
+              <img
+                src="/images/seared-scallops.webp"
+                alt="Seared Scallops"
+              />
+            </div>
+
+            <div className="login-card">
               <div className="login-header">
-                <h2>Create Account</h2>
-                <p>Join us today</p>
+                <h2>{pendingVerification ? 'Verify Email' : 'Create Account'}</h2>
+                <p>{pendingVerification ? 'Enter the code sent to your email' : 'Join us today'}</p>
               </div>
 
-              <form className="login-form" onSubmit={handleSignUp}>
+              {!pendingVerification ? (
+                <form className="login-form" onSubmit={handleSignUp}>
                 {errorMsg && isSignUp && <div className="error-message" style={{color:'red', fontSize:'14px', marginBottom:'10px'}}>{errorMsg}</div>}
                 <div className="input-group">
                   <div className="input-icon">
@@ -273,13 +294,30 @@ export default function LoginPage() {
                   Sign Up
                 </button>
               </form>
+              ) : (
+                <form className="login-form" onSubmit={onPressVerify}>
+                  {errorMsg && <div className="error-message" style={{color:'red', fontSize:'14px', marginBottom:'10px'}}>{errorMsg}</div>}
+                  <div className="input-group">
+                    <input 
+                      type="text" 
+                      placeholder="Verification Code" 
+                      value={code} 
+                      onChange={e => setCode(e.target.value)} 
+                      required 
+                      style={{paddingLeft: '15px', width: '100%', height: '45px', border: '1px solid #ddd', borderRadius: '8px'}}
+                    />
+                  </div>
+                  <button type="submit" className="login-btn">Verify Email</button>
+                  <button type="button" className="login-btn" style={{marginTop: '10px', background: 'transparent', color: '#666', border: '1px solid #ccc'}} onClick={() => setPendingVerification(false)}>Back</button>
+                </form>
+              )}
 
               <div className="divider">
                 <span>or continue with</span>
               </div>
 
               <div className="social-login">
-                <button className="social-btn google-btn">
+                <button className="social-btn google-btn" type="button" onClick={handleGoogleLogin}>
                   <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg">
                     <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
                     <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
@@ -293,10 +331,9 @@ export default function LoginPage() {
                 Already have an account? <span className="link-text" onClick={() => setIsSignUp(false)}>Login</span>
               </div>
             </div>
-
           </div>
-        </div>
 
+        </div>
       </div>
     </div>
   );

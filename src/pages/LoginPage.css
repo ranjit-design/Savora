@@ -27,13 +27,13 @@
 .login-container {
   display: flex;
   flex-direction: row;
-  align-items: stretch;
+  align-items: center;
   justify-content: center;
-  width: 900px;
-  max-width: 95vw;
+  width: 100%;
   background: transparent;
   padding: 40px;
-  gap: 0px;
+  gap: 56px;
+  box-sizing: border-box;
   z-index: 10;
 }
 
@@ -45,22 +45,24 @@
 }
 
 .login-illustration-side img {
-  width: 100%;
-  max-width: 400px;
-  height: 100%;
+  width: 430px;
+  height: 430px;
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
   object-fit: cover;
-  border-radius: 20px;
-  filter: drop-shadow(0 15px 25px rgba(0,0,0,0.15));
+  border-radius: 50%;
+  border: 6px solid var(--white);
+  box-shadow: 0 20px 40px rgba(45, 24, 16, 0.14);
 }
 
 /* Added for flip functionality */
 .login-card-container {
-  flex: 1;
   background: transparent;
-  width: 100%;
-  max-width: 400px;
-  perspective: 1000px; /* 3D effect */
-  min-height: auto; /* increased height for extra fields */
+  width: 1040px;
+  max-width: 95vw;
+  perspective: 1400px; /* 3D effect for full container */
+  min-height: auto;
+  z-index: 10;
 }
 
 .flip-card-inner {
@@ -87,6 +89,8 @@
 }
 
 .login-card {
+  flex: 1;
+  max-width: 420px;
   background: transparent;
   border: none;
   border-radius: 0;

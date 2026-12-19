@@ -78,6 +78,32 @@ export const api = {
     return res.json();
   },
 
+  updateOrderStatus: async (orderId, status, token) => {
+    const res = await fetch(`${BASE_URL}/api/v1/orders/${orderId}/status/`, {
+      method: 'PATCH',
+      headers: { 
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ status })
+    });
+    if (!res.ok) throw new Error('Failed to update order status');
+    return res.json();
+  },
+
+  updateOrderStatus: async (orderId, status, token) => {
+    const res = await fetch(`${BASE_URL}/api/v1/orders/${orderId}/status/`, {
+      method: 'PATCH',
+      headers: { 
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ status })
+    });
+    if (!res.ok) throw new Error('Failed to update order status');
+    return res.json();
+  },
+
   getReservations: async (token) => {
     const res = await fetch(`${BASE_URL}/api/v1/reservations/`, {
       headers: { 'Authorization': `Bearer ${token}` }

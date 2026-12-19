@@ -10,7 +10,8 @@ import {
   Star,
   MapPin,
   Trash2,
-  Save
+  Save,
+  ChevronDown, ChevronUp, Clock, Eye
 } from 'lucide-react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import '../Dashboard.css';
@@ -28,6 +29,7 @@ export default function CustomerDashboard() {
   const [reservations, setReservations] = useState([]);
   const [favorites, setFavorites] = useState([]);
   const [profile, setProfile] = useState(null);
+  const [expandedOrder, setExpandedOrder] = useState(null);
   
   const [loading, setLoading] = useState(true);
 
@@ -233,14 +235,75 @@ export default function CustomerDashboard() {
                 </div>
                 <div className="activity-list">
                   {orders.length > 0 ? orders.map((order, idx) => (
-                    <div className="activity-item" key={idx}>
-                      <div className="activity-avatar"><ShoppingBag size={20} /></div>
-                      <div className="activity-details">
-                        <h4>Order #{order.id?.substring(0, 8)}</h4>
-                        <p>{new Date(order.created_at).toLocaleString()} • {order.items?.length || 0} items</p>
+                    <div className="activity-item" key={idx} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                      <div className="order-header" onClick={() => setExpandedOrder(expandedOrder === order.id ? null : order.id)}>
+                        <div className="activity-avatar"><ShoppingBag size={20} /></div>
+                        <div className="activity-details">
+                          <h4>Order #{order.id?.substring(0, 8)}</h4>
+                          <p>{new Date(order.created_at).toLocaleString()} • {order.items?.length || 0} items</p>
+                        </div>
+                        <div className="activity-amount">
+                          Rs.{parseFloat(order.total_amount).toFixed(2)}
+                        </div>
+                        <div 
+                          className="badge" 
+                          style={{
+                            padding: '6px 12px', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold', textAlign: 'center',
+                            ...(order.status === 'PENDING' ? { backgroundColor: '#FFF3CD', color: '#856404' } :
+                                order.status === 'PREPARING' ? { backgroundColor: '#CCE5FF', color: '#004085' } :
+                                order.status === 'READY' ? { backgroundColor: '#D4EDDA', color: '#155724' } :
+                                order.status === 'COMPLETED' ? { backgroundColor: '#D1ECF1', color: '#0C5460' } :
+                                order.status === 'CANCELLED' ? { backgroundColor: '#F8D7DA', color: '#721C24' } : {})
+                          }}
+                        >
+                          {order.status === 'PENDING' ? 'Waiting for restaurant approval' :
+                           order.status === 'PREPARING' ? 'Your order is being prepared' :
+                           order.status === 'READY' ? 'Your order is ready for pickup/delivery' :
+                           order.status === 'COMPLETED' ? 'Order completed' :
+                           order.status === 'CANCELLED' ? 'Order was cancelled' : order.status}
+                        </div>
+                        <div className="chevron-wrapper">
+                          {expandedOrder === order.id ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                        </div>
                       </div>
-                      <div className="activity-amount">${parseFloat(order.total_amount).toFixed(2)}</div>
-                      <div className={`badge badge-${order.status.toLowerCase()}`}>{order.status}</div>
+
+                      {expandedOrder === order.id && (
+                        <div style={{ marginTop: '15px', paddingTop: '15px', borderTop: '1px solid var(--gray-200)', display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                          <div className="order-details-grid">
+                            <div>
+                              <h5 style={{ marginBottom: '10px', color: 'var(--gray-700)', display: 'flex', alignItems: 'center', gap: '6px' }}><ShoppingBag size={16}/> Items</h5>
+                              <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                                {order.items?.map((item, i) => (
+                                  <li key={i} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '14px' }}>
+                                    <span>{item.quantity}x {item.item_name}</span>
+                                    <span>Rs.{(item.quantity * parseFloat(item.item_price)).toFixed(2)}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                              <h5 style={{ color: 'var(--gray-700)', display: 'flex', alignItems: 'center', gap: '6px' }}><MapPin size={16}/> Delivery Location</h5>
+                              <div style={{ fontSize: '14px', color: 'var(--gray-600)' }}>
+                                {order.delivery_location || 'Not specified'}
+                              </div>
+                              {order.special_instructions && (
+                                <>
+                                  <h5 style={{ color: 'var(--gray-700)', marginTop: '5px' }}>Special Instructions:</h5>
+                                  <p style={{ fontSize: '14px', color: 'var(--gray-600)' }}>{order.special_instructions}</p>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                          
+                          {['PENDING', 'PREPARING', 'READY'].includes(order.status) && (
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '10px' }}>
+                              <button onClick={() => navigate(`/order-tracking/${order.id}`)} className="btn btn-terracotta" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <Eye size={16} /> Track Order
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )) : (
                     <p style={{ color: 'var(--gray-500)', padding: '20px' }}>You haven't placed any orders yet.</p>

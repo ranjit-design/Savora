@@ -72,8 +72,31 @@ export default function Navbar() {
           
           {user ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <Link to={getDashboardLink()} className="navbar-link" onClick={closeMenu}>
-                {user.name.charAt(0).toUpperCase() + user.name.slice(1)}
+              <Link 
+                to={getDashboardLink()} 
+                onClick={closeMenu}
+                title={user.name}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '50%',
+                  backgroundColor: 'var(--terracotta)',
+                  color: 'var(--white)',
+                  fontWeight: 'bold',
+                  fontSize: '18px',
+                  textDecoration: 'none',
+                  border: '2px solid var(--gold)',
+                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                  transition: 'transform 0.2s ease, opacity 0.2s ease',
+                  cursor: 'pointer'
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.05)'; e.currentTarget.style.opacity = '0.9'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.opacity = '1'; }}
+              >
+                {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
               </Link>
               <button className="navbar-contact" onClick={handleLogout}>Logout</button>
             </div>

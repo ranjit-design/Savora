@@ -66,7 +66,7 @@ export default function ReservationSection() {
                 fontWeight: 'bold', 
                 letterSpacing: '0.1em', 
                 color: 'var(--deep-brown)',
-                textTransform: 'uppercase'
+                textTransform: 'lowercase'
               }}>Email</label>
               <input type="email" placeholder="you@example.com" className="exp-input" style={{ width: '100%', border: '1px solid rgba(43, 13, 30, 0.1)' }} />
             </div>
